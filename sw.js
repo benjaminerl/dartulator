@@ -1,5 +1,5 @@
 // Netz zuerst, damit neue Versionen sofort ankommen. Ohne Netz kommt alles aus dem Speicher.
-const CACHE = 'dartulator-v5';
+const CACHE = 'dartulator-v6';
 const FILES = [
   './', 'css/style.css', 'fonts/archivo.woff2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'js/app.js', 'js/avatar.js', 'js/board.js', 'js/darts.js', 'js/explain.js', 'js/geometry.js', 'js/highscore.js', 'js/levels.js',

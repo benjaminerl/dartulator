@@ -266,7 +266,7 @@ export function play(root, id) {
     // Wer mittendrin aufhört, behält seine Punkte.
     if (run.climb && session.points) report(player().name, session.points);
   };
-  if (prefs().countdown) countIn(begin);
+  if (prefs().countdown && (run.climb || run.blitz)) countIn(begin);
   else begin();
   return () => stopCurrent?.();
 }
