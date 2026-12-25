@@ -53,6 +53,7 @@ export function settings(root) {
     list.append(row);
   };
   toggle('Sofort prüfen', 'Die Antwort gilt, sobald genug Ziffern da sind. Sonst mit OK bestätigen.', 'auto');
+  toggle('Countdown', 'Drei Sekunden Vorlauf vor jedem Spiel.', 'countdown');
   toggle('Vibration', 'Kurz bei richtig, länger bei falsch.', 'buzz', () => buzz(20));
   toggle('Ton', 'Dumpfer Einschlag bei jedem Treffer.', 'sound', () => sound('hit'));
   root.append(list);

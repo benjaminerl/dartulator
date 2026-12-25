@@ -12,6 +12,7 @@ import { el, chip, wayMarkup, pips, thousands, ICONS, buzz, sound } from '../ui.
 import { levelResultView, blitzResultView, roundResultView, scoreResultView } from './result.js';
 
 const BLITZ_SECONDS = 60;
+const COUNTDOWN = 3;
 
 /** Stellt die Runde für einen Modus oder ein Level zusammen. */
 function setup(id) {
@@ -75,6 +76,7 @@ export function play(root, id) {
   const clock = stopwatch();
   const total = stopwatch();
   let timer = null;
+  let countdown = null;
   let wait = null;
   let onKey = null;
   let busy = false;
@@ -203,7 +205,33 @@ export function play(root, id) {
 
   /* ---------- Uhr und Tastatur ---------- */
 
-  if (run.limit || run.blitz || run.climb) {
+  /** Zählt herunter und startet dann. Ist die Seite verdeckt, hält der Countdown an. */
+  function countIn(start) {
+    let shown = 0;
+    page.classList.add('in-countdown');
+    $('.ask').textContent = run.name;
+    clock.reset();
+    const tick = () => {
+      const left = COUNTDOWN - Math.floor(clock.ms() / 1000);
+      if (left <= 0) {
+        clearInterval(countdown);
+        return start();
+      }
+      if (left === shown) return;
+      shown = left;
+      $('.show').innerHTML = `<div class="countdown">${wire(left)}</div>`;
+    };
+    tick();
+    countdown = setInterval(tick, 50);
+  }
+
+  function begin() {
+    total.reset();
+    next();
+    if (run.limit || run.blitz || run.climb) startTimer();
+  }
+
+  function startTimer() {
     timer = setInterval(() => {
       if (run.blitz) {
         const left = 1 - total.ms() / (BLITZ_SECONDS * 1000);
@@ -226,6 +254,7 @@ export function play(root, id) {
 
   function cleanup() {
     clearInterval(timer);
+    clearInterval(countdown);
     clearTimeout(wait);
     clock.stop();
     total.stop();
@@ -237,7 +266,8 @@ export function play(root, id) {
     // Wer mittendrin aufhört, behält seine Punkte.
     if (run.climb && session.points) report(player().name, session.points);
   };
-  next();
+  if (prefs().countdown) countIn(begin);
+  else begin();
   return () => stopCurrent?.();
 }
 

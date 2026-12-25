@@ -17,7 +17,7 @@ const fresh = () => ({
   board: { list: [], count: 0 }, // Online-Bestenliste vom letzten Abruf: { name, points, at, look }
   waiting: [], // Ergebnisse, die noch eingetragen werden
   scores: [], // Bestenliste dieses Geräts, solange es keinen Server gibt
-  prefs: { input: 'pick', ring: true, helper: false, auto: true, buzz: true, sound: false },
+  prefs: { input: 'pick', ring: true, helper: false, auto: true, countdown: true, buzz: true, sound: false },
 });
 
 const PLAYERS_MAX = 5;

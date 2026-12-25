@@ -158,5 +158,6 @@ test('Gespeicherte Daten: kaputt, alt oder unvollständig', () => {
   assert.equal(s.blitz, 12);
   assert.equal(s.prefs.sound, true);
   assert.equal(s.prefs.auto, true);
+  assert.equal(s.prefs.countdown, true);
   assert.deepEqual(s.levels, {});
 });

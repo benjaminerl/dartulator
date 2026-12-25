@@ -285,6 +285,9 @@ small { font-size: .82rem; }
 /* ---------- Training ---------- */
 
 .play { height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'top' 'ask' 'show' 'input'; position: relative; overflow: hidden; margin-top: calc(-1 * env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+.in-countdown .ask { text-align: center; }
+.countdown { display: grid; place-items: center; height: 100%; animation: rise .22s ease-out; }
+.countdown .wire { height: clamp(9rem, 32dvh, 15rem); }
 .run-top { grid-area: top; display: flex; align-items: center; gap: 4px; padding: 6px var(--rand) 0 6px; }
 .ticks { display: flex; gap: 3px; flex: 1; }
 .ticks i { flex: 1; height: 8px; background: var(--nacht); }
