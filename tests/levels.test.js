@@ -161,3 +161,18 @@ test('Gespeicherte Daten: kaputt, alt oder unvollständig', () => {
   assert.equal(s.prefs.countdown, true);
   assert.deepEqual(s.levels, {});
 });
+
+test('Einmal rundherum verrät die nächste Zahl nicht', () => {
+  const level = LEVELS.find((l) => l.name === 'Einmal rundherum');
+  const questions = makeQuestions(level, { rng: Math.random, strength: () => 0 });
+  assert.equal(questions.length, 19);
+  questions.forEach((q, i) => {
+    assert.equal(q.show.solved.length, i + 2);
+    assert.equal(q.show.solved.at(-1), q.answer);
+    assert.ok(!q.show.revealed.includes(q.answer));
+    for (const later of questions.slice(i + 1)) {
+      assert.ok(!q.show.solved.includes(later.answer));
+      assert.doesNotMatch(q.why, new RegExp(`\\b${later.answer}\\b`));
+    }
+  });
+});

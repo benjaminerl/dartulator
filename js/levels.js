@@ -79,10 +79,21 @@ export function askHit(id) {
   };
 }
 
-export function askName(n, revealed = []) {
+export function askName(n) {
   return {
     key: `name:${n}`, skill: `S${n}`, ask: 'Welche Zahl gehört hierhin?',
-    show: { kind: 'wedge', num: n, revealed }, input: 'pick', answer: n, why: whereIs(n),
+    show: { kind: 'wedge', num: n, revealed: [] }, input: 'pick', answer: n, why: whereIs(n),
+  };
+}
+
+/** Die i-te Zahl im Ring. Auch nach der Antwort bleibt verdeckt, was als Nächstes kommt. */
+function askAround(i) {
+  const solved = RING.slice(0, i + 1);
+  const q = askName(RING[i]);
+  return {
+    ...q,
+    show: { ...q.show, revealed: RING.slice(0, i), solved },
+    why: `Im Uhrzeigersinn kommt nach der ${RING[i - 1]} die ${RING[i]}.`,
   };
 }
 
@@ -316,7 +327,7 @@ export const STAGES = [
       {
         name: 'Einmal rundherum', text: 'Den ganzen Ring der Reihe nach', par: 3, n: 19, ordered: true,
         trick: 'Im Uhrzeigersinn ab der 20: 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5.',
-        make: () => RING.slice(1).map((n, i) => askName(n, RING.slice(0, i + 1))),
+        make: () => RING.slice(1).map((_, i) => askAround(i + 1)),
       },
       {
         name: 'Punktgenau', text: 'Triple, Doppel und Bull treffen', par: 4, n: 14,

@@ -294,14 +294,14 @@ const SHOW = {
     }</p></div>`;
   },
   wedge(view) {
-    const { num, revealed } = view.q.show;
+    const { num, revealed, solved = 'all' } = view.q.show;
     const board = new Board({ numbers: revealed, label: 'Dartscheibe ohne Zahlen, ein Segment leuchtet' });
     board.markWedge(num, 'ask');
     view.show.append(wrapBoard(board));
     view.reveal = () => {
       board.unmark('ask');
       board.markWedge(num, 'good', false);
-      board.setNumbers('all');
+      board.setNumbers(solved);
     };
   },
   darts({ q, show }) {
