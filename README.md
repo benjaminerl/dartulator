@@ -21,11 +21,11 @@ Jedes Level gibt bis zu drei Darts: einen ab 75 % richtig, zwei ab 90 %, drei f�
 
 Checkouts gibst du auf zwei Arten ein: Felder auswählen oder direkt aufs Board tippen, dort auf Wunsch ohne Zahlenring. Jeder gültige Weg zählt. Weicht er vom üblichen ab, siehst du beide.
 
-Beim ersten Aufruf legst du deinen **Spieler** an: Name, eine von sechs Frisuren und die Farben von Haaren und Trikot. Im **Highscore-Modus** spielst du unter deinem Namen um den besten Platz der Bestenliste. Die Aufgaben werden von Runde zu Runde schwerer, schnelle Antworten bringen bis zu doppelte Punkte, und nach drei Fehlern ist Schluss. Pro Name gibt es einen Eintrag, den nur eine höhere Punktzahl ersetzt. Die Liste liegt auf dem Gerät, auf dem gespielt wird.
+Beim ersten Aufruf legst du deinen **Spieler** an: Name, eine von sechs Frisuren und die Farben von Haaren und Trikot. Im **Highscore-Modus** spielst du unter deinem Namen um den besten Platz der Bestenliste. Die Aufgaben werden von Runde zu Runde schwerer, schnelle Antworten bringen bis zu doppelte Punkte, und nach drei Fehlern ist Schluss. Pro Name gibt es einen Eintrag, den nur eine höhere Punktzahl ersetzt. Die Liste ist online und für alle dieselbe. Ohne Netz wartet dein Ergebnis auf dem Gerät und wird später nachgetragen.
 
 Dazu kommen die **Tagesrunde** (12 gemischte Aufgaben), **Blitz** (60 Sekunden), **Wackler** (was zuletzt danebenging) und ein Nachschlagebereich mit Board und Checkout-Tabelle.
 
-Alles liegt nur im Browser auf deinem Gerät. Es gibt kein Konto, keine Cookies und keine Dienste von Dritten.
+Der Lernstand liegt nur im Browser auf deinem Gerät. Es gibt kein Konto und keine Cookies. Nur der Highscore-Modus geht online: Er speichert Name, Figur, Punkte und Zeitpunkt in einer Datenbank bei Cloudflare in der EU, sichtbar für alle.
 
 ## Entwickeln
 
@@ -52,14 +52,12 @@ Ein neues Level ist ein weiterer Eintrag in `STAGES` in `js/levels.js`. Kommt ei
 
 ### Online-Bestenliste
 
-Vorbereitet, aber noch nicht in Betrieb: Solange `SERVER` in `js/server.js` leer ist, bleibt die Bestenliste auf dem Gerät.
-
 `server/` ist ein kleiner [Cloudflare Worker](https://developers.cloudflare.com/workers/) mit einer D1-Datenbank. Er benutzt dieselben Regeln für Namen und Punkte wie die App (`js/scores.js`).
 
 ```sh
 cd server
 npm install
-npm run dev      # http://localhost:8787, die lokale App benutzt ihn automatisch
+npm run dev      # http://localhost:8787, die App benutzt ihn unter http://localhost:4173
 npm run migrate  # Änderungen an der Datenbank online übernehmen
 npm run deploy   # neue Fassung veröffentlichen
 ```
@@ -71,5 +69,7 @@ npx wrangler d1 execute dartulator --remote --command "DELETE FROM scores WHERE 
 ```
 
 Die Punkte berechnet das Handy. Der Server lehnt nur Unmögliches ab und bremst zu viele Anfragen, sicher gegen Schummeln ist die Liste nicht.
+
+Die Adresse steht in `js/server.js`. Ist sie leer, bleibt die Bestenliste auf dem Gerät.
 
 Schrift: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License (`fonts/OFL.txt`).

@@ -1,11 +1,14 @@
-// Solange kein Server eingetragen ist, bleibt die Bestenliste auf dem Gerät.
+// Ohne Server bleibt die Bestenliste auf dem Gerät.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { API } from '../js/server.js';
-import * as store from '../js/store.js';
-import { sync, report } from '../js/online.js';
 
-test('Ohne Server: Bestenliste auf dem Gerät, keine Anfrage', { skip: API !== '' }, async () => {
+globalThis.location = { hostname: '127.0.0.1' };
+const { API } = await import('../js/server.js');
+const store = await import('../js/store.js');
+const { sync, report } = await import('../js/online.js');
+
+test('Ohne Server: Bestenliste auf dem Gerät, keine Anfrage', async () => {
+  assert.equal(API, '');
   globalThis.fetch = () => assert.fail('keine Anfrage erwartet');
   await sync();
   store.savePlayer({ name: 'Benny', look: '3-e0479e-0a8450' });
