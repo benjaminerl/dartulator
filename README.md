@@ -1,0 +1,47 @@
+# Dartulator
+
+Darts rechnen lernen, Schritt für Schritt: Feldwerte, Zahlenring, Aufnahmen, Restpunkte und Checkouts.
+
+**Direkt loslegen: https://benjaminerl.github.io/dartulator/**
+
+Gebaut fürs Smartphone im Hochformat. Über das Browser-Menü „Zum Startbildschirm hinzufügen“ startet es wie eine App und läuft auch ohne Netz.
+
+## Was du trainierst
+
+| Stufe | Inhalt |
+| --- | --- |
+| 1. Feldwerte | Doppel, Triple und Bull auswendig, vorwärts (T17 = 51), rückwärts (51 = T17) und auf Zeit |
+| 2. Zahlenring | Zahlen auf dem Board ohne Zahlenring finden, benennen und punktgenau treffen |
+| 3. Aufnahme zählen | Zwei und drei Darts addieren, zuletzt direkt vom Board abgelesen |
+| 4. Rest rechnen | Von 501 abziehen, bis zum kompletten Leg |
+| 5. Checkouts | Vom einzelnen Doppel bis zur 170, dazu die Bogey-Zahlen |
+| 6. Am Oche | Doppel verfehlt, umplanen, Doppel stellen, ein Leg als Schreiber mitzählen |
+
+Jedes Level gibt bis zu drei Darts: einen ab 75 % richtig, zwei ab 90 %, drei für fehlerfrei und schnell genug. Alle Level sind von Anfang an offen.
+
+Checkouts gibst du auf zwei Arten ein: Felder auswählen oder direkt aufs Board tippen, dort auf Wunsch ohne Zahlenring. Jeder gültige Weg zählt. Weicht er vom üblichen ab, siehst du beide.
+
+Dazu kommen die **Tagesrunde** (12 gemischte Aufgaben), **Blitz** (60 Sekunden), **Wackler** (was zuletzt danebenging) und ein Nachschlagebereich mit Board und Checkout-Tabelle.
+
+Der Fortschritt liegt nur im Browser auf deinem Gerät. Es gibt kein Konto, keine Cookies und keine Dienste von Dritten.
+
+## Entwickeln
+
+Reines HTML, CSS und JavaScript, kein Build-Schritt.
+
+```sh
+npm start   # http://localhost:4173 (braucht Python)
+npm test    # Node 20 oder neuer
+```
+
+| Datei | Aufgabe |
+| --- | --- |
+| `js/darts.js` | Felder, Zahlenring, Checkout-Tabelle und -Prüfung |
+| `js/levels.js` | Stufen, Level und die Generatoren der Aufgaben |
+| `js/session.js` | Ablauf und Wertung einer Runde |
+| `js/geometry.js`, `js/board.js` | Maße, Treffererkennung und Zeichnung der Scheibe |
+| `js/screens/` | Die einzelnen Ansichten |
+
+Ein neues Level ist ein weiterer Eintrag in `STAGES` in `js/levels.js`. Kommt eine Datei dazu, gehört sie auch in die Liste in `sw.js`, damit sie offline verfügbar ist.
+
+Schrift: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License (`fonts/OFL.txt`).
