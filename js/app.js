@@ -52,5 +52,6 @@ history.scrollRestoration = 'manual';
 render();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js');
+  // Manche Browser sperren das. Dann läuft die Seite eben nur mit Netz.
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
