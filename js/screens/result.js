@@ -104,31 +104,43 @@ export function blitzResultView(root, sum, best, again) {
   dock(root, [['Zur Übersicht', '', () => (location.hash = '#/')], ['Nochmal', '', again, true]]);
 }
 
-/** outcome = { better, old, rank } aus der Bestenliste */
-export function scoreResultView(root, name, sum, { better, old, rank }, again) {
-  const list = scores();
+/** pending liefert das Ergebnis der Bestenliste, null heißt: wartet auf Verbindung. */
+export function scoreResultView(root, name, sum, pending, again) {
   const page = el(`
     <article class="result">
       <div class="result-num">${wire(sum.points, 'wire-xl', thousands(sum.points))}<span>${sum.points === 1 ? 'Punkt' : 'Punkte'}</span></div>
-      <h1>${better ? (old === null ? 'Neu in der Liste' : 'Neuer Highscore') : 'Runde vorbei'}</h1>
-      <p class="result-sum"></p>
+      <h1>Runde vorbei</h1>
+      <p class="result-sum" aria-live="polite"></p>
       <p class="result-hint">${sum.right} richtig, bis Runde ${sum.round} gekommen.</p>
       <section class="ranking-box"></section>
       ${missList(sum.misses)}
     </article>`);
-  let text = 'Für einen Eintrag brauchst du mindestens eine richtige Antwort.';
-  if (better) text = `${name}, Platz ${rank} von ${list.length}.${old === null ? '' : ` Vorher waren es ${thousands(old)}.`}`;
-  else if (old !== null) {
-    text = sum.points === old
-      ? `Genau dein Highscore, ${name}. Er bleibt bei ${pointWord(old, 'Punkten')}.`
-      : `${name}, dein Highscore bleibt bei ${pointWord(old, 'Punkten')}. Es fehlten ${thousands(old - sum.points)}.`;
-  }
-  page.querySelector('.result-sum').textContent = text;
-  if (list.length) page.querySelector('.ranking-box').append(el('<header><h2>Bestenliste</h2></header>'), ranking(list, { current: name }));
-  if (better) {
-    sound('three');
-    buzz([20, 280, 20, 280, 60]);
+  const say = (text) => (page.querySelector('.result-sum').textContent = text);
+  const drawList = (mine) => {
+    const box = page.querySelector('.ranking-box');
+    box.innerHTML = '';
+    if (scores().length) box.append(el('<header><h2>Bestenliste</h2></header>'), ranking(scores(), { current: name, mine }));
+  };
+
+  drawList();
+  if (!pending) say('Für einen Eintrag brauchst du mindestens eine richtige Antwort.');
+  else {
+    say('Wird in die Bestenliste eingetragen …');
+    pending.then((outcome) => {
+      if (!page.isConnected) return;
+      drawList(outcome?.mine);
+      if (!outcome) return say('Keine Verbindung zur Bestenliste. Dein Ergebnis wird eingetragen, sobald es wieder geht.');
+      const { better, old, count, mine } = outcome;
+      if (better) {
+        page.querySelector('h1').textContent = old === null ? 'Neu in der Liste' : 'Neuer Highscore';
+        sound('three');
+        buzz([20, 280, 20, 280, 60]);
+        return say(`${name}, Platz ${thousands(mine.rank)} von ${thousands(count)}.${old === null ? '' : ` Vorher waren es ${thousands(old)}.`}`);
+      }
+      if (mine.points === sum.points) return say(`Genau dein Highscore, ${name}. Er bleibt bei ${pointWord(mine.points, 'Punkten')}.`);
+      say(`${name}, dein Highscore bleibt bei ${pointWord(mine.points, 'Punkten')}. Es fehlten ${thousands(mine.points - sum.points)}.`);
+    });
   }
   root.append(page);
-  dock(root, [['Anderer Name', '', () => (location.hash = '#/highscore')], ['Nochmal', '', again, true]]);
+  dock(root, [['Bestenliste', '', () => (location.hash = '#/highscore')], ['Nochmal', '', again, true]]);
 }

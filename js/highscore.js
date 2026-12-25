@@ -1,9 +1,8 @@
-// Highscore-Modus: Spielablauf, Punkte und Bestenliste. Ohne DOM.
+// Highscore-Modus: Spielablauf und Punkte. Ohne DOM.
 import { levelById, makeQuestions, shuffle } from './levels.js';
 
 export const LIVES = 3;
 export const PER_ROUND = 5;
-export const NAME_MAX = 16;
 
 /** Aus welchen Leveln die Aufgaben einer Runde kommen. Unabhängig vom Lernstand, damit alle dasselbe Spiel haben. */
 export const ROUNDS = [
@@ -90,42 +89,4 @@ export class Climb {
   summary() {
     return { points: this.points, right: this.right, round: this.lastRound ?? 1, misses: this.misses };
   }
-}
-
-/* ---------- Bestenliste ---------- */
-
-/** Räumt eine Eingabe auf: keine Steuerzeichen, einfache Leerzeichen, höchstens 16 Zeichen. */
-export function cleanName(raw) {
-  const text = String(raw ?? '').normalize('NFC').replace(/[\p{Cc}\p{Bidi_Control}]/gu, ' ').replace(/\s+/g, ' ').trim();
-  return [...text].slice(0, NAME_MAX).join('').trim();
-}
-
-const keyOf = (name) => cleanName(name).toLowerCase();
-
-/** Groß- und Kleinschreibung zählt nicht: „benny“ und „Benny“ sind derselbe Eintrag. */
-export const findScore = (list, name) => list.find((e) => keyOf(e.name) === keyOf(name)) ?? null;
-
-/** Bei Gleichstand steht vorn, wer es zuerst geschafft hat. */
-const ranked = (list) => [...list].sort((a, b) => b.points - a.points || a.at - b.at);
-
-/**
- * Trägt ein Ergebnis ein. Pro Name gibt es genau einen Eintrag,
- * und den ersetzt nur eine höhere Punktzahl.
- */
-export function submitScore(list, rawName, points, at = Date.now()) {
-  const name = cleanName(rawName);
-  const old = findScore(list, name);
-  const better = Boolean(name) && points > (old?.points ?? 0);
-  const next = better ? ranked([...list.filter((e) => e !== old), { name, points, at }]) : list;
-  const rank = next.indexOf(findScore(next, name)) + 1;
-  return { list: next, better, old: old?.points ?? null, rank: rank || null };
-}
-
-/** Prüft gespeicherte Einträge; Kaputtes fällt weg, doppelte Namen werden zusammengelegt. */
-export function reviveScores(data) {
-  if (!Array.isArray(data)) return [];
-  return data.reduce((list, e) => {
-    if (typeof e?.name !== 'string' || !Number.isSafeInteger(e.points)) return list;
-    return submitScore(list, e.name, e.points, Number.isFinite(e.at) ? e.at : 0).list;
-  }, []);
 }

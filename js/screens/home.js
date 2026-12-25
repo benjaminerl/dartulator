@@ -1,6 +1,8 @@
 import { STAGES } from '../levels.js';
 import { Board, stageIcon } from '../board.js';
-import { strength, learnedFields, upNext, levelDarts, weakSkills, blitzBest, streak, scores } from '../store.js';
+import { strength, learnedFields, upNext, levelDarts, weakSkills, blitzBest, streak, scores, player } from '../store.js';
+import { avatar, lookFor } from '../avatar.js';
+import { openProfile } from './profile.js';
 import { el, pips, thousands, ICONS } from '../ui.js';
 
 export function home(root) {
@@ -10,11 +12,26 @@ export function home(root) {
   const weak = weakSkills().length;
   const fresh = !STAGES.some((s) => s.levels.some((l) => levelDarts(l.id) > 0));
 
-  root.append(el(`
+  const me = player();
+  const top = el(`
     <header class="home-top">
       <h1 class="word">Dartulator</h1>
+      <button type="button" class="me">${me ? avatar(lookFor(me.name, me.look)) : 'Name festlegen'}</button>
       <a class="icon-btn" href="#/einstellungen" aria-label="Einstellungen">${ICONS.gear}</a>
-    </header>`));
+    </header>`);
+  const meButton = top.querySelector('.me');
+  if (me) meButton.setAttribute('aria-label', `Spieler ${me.name} ändern`);
+  meButton.onclick = () =>
+    openProfile({
+      title: me ? 'Dein Spieler' : 'Wer spielt?',
+      edit: me,
+      onDone: (saved) => {
+        if (!saved || !top.isConnected) return;
+        root.innerHTML = '';
+        home(root);
+      },
+    });
+  root.append(top);
 
   const horizon = el('<a class="horizon" href="#/fortschritt" aria-label="Zum Fortschritt"></a>');
   horizon.append(new Board({ level: strength, label: `${learned} von 62 Feldern sitzen` }).el);
@@ -32,17 +49,17 @@ export function home(root) {
       ${learned === 0 ? '<p class="next-hint">Jede richtige Antwort färbt ein Stück deines Boards. Nach drei Treffern in Folge sitzt ein Feld.</p>' : ''}
     </section>`));
 
-  const [top] = scores();
+  const [best] = scores();
   const quick = el(`
     <nav class="quick" aria-label="Zwischendurch">
-      <a class="quick-lead" href="#/highscore"><strong>Highscore</strong><small></small>${top ? `<b>${thousands(top.points)}</b>` : ''}</a>
+      <a class="quick-lead" href="#/highscore"><strong>Highscore</strong><small></small>${best ? `<b>${thousands(best.points)}</b>` : ''}</a>
       <a href="#/training/tagesrunde"><strong>Tagesrunde</strong><small>12 Aufgaben gemischt</small></a>
       <a href="#/training/blitz"><strong>Blitz</strong><small>${blitzBest() ? `Bestwert ${blitzBest()}` : '60 Sekunden'}</small></a>
       ${weak
         ? `<a href="#/training/schwach"><strong>Wackler</strong><small>${weak} offen</small></a>`
         : '<span class="is-off"><strong>Wackler</strong><small>nichts offen</small></span>'}
     </nav>`);
-  quick.querySelector('.quick-lead small').textContent = top ? `Platz 1: ${top.name}` : 'Spiel um Platz 1 der Bestenliste';
+  quick.querySelector('.quick-lead small').textContent = best ? `Platz 1: ${best.name}` : 'Spiel um Platz 1 der Bestenliste';
   root.append(quick);
 
   const list = el('<ol class="stages" aria-label="Stufen"></ol>');

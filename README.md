@@ -21,11 +21,11 @@ Jedes Level gibt bis zu drei Darts: einen ab 75 % richtig, zwei ab 90 %, drei f�
 
 Checkouts gibst du auf zwei Arten ein: Felder auswählen oder direkt aufs Board tippen, dort auf Wunsch ohne Zahlenring. Jeder gültige Weg zählt. Weicht er vom üblichen ab, siehst du beide.
 
-Im **Highscore-Modus** spielst du unter deinem Namen um den besten Platz der Bestenliste. Die Aufgaben werden von Runde zu Runde schwerer, schnelle Antworten bringen bis zu doppelte Punkte, und nach drei Fehlern ist Schluss. Pro Name gibt es einen Eintrag, den nur eine höhere Punktzahl ersetzt. Die Liste liegt auf dem Gerät, auf dem gespielt wird.
+Beim ersten Aufruf legst du deinen **Spieler** an: Name, eine von sechs Frisuren und die Farben von Haaren und Trikot. Im **Highscore-Modus** spielst du unter deinem Namen um den besten Platz der Bestenliste. Die Aufgaben werden von Runde zu Runde schwerer, schnelle Antworten bringen bis zu doppelte Punkte, und nach drei Fehlern ist Schluss. Pro Name gibt es einen Eintrag, den nur eine höhere Punktzahl ersetzt. Die Liste liegt auf dem Gerät, auf dem gespielt wird.
 
 Dazu kommen die **Tagesrunde** (12 gemischte Aufgaben), **Blitz** (60 Sekunden), **Wackler** (was zuletzt danebenging) und ein Nachschlagebereich mit Board und Checkout-Tabelle.
 
-Der Fortschritt liegt nur im Browser auf deinem Gerät. Es gibt kein Konto, keine Cookies und keine Dienste von Dritten.
+Alles liegt nur im Browser auf deinem Gerät. Es gibt kein Konto, keine Cookies und keine Dienste von Dritten.
 
 ## Entwickeln
 
@@ -33,7 +33,7 @@ Reines HTML, CSS und JavaScript, kein Build-Schritt.
 
 ```sh
 npm start   # http://localhost:4173 (braucht Python)
-npm test    # Node 20 oder neuer
+npm test    # Node 22.13 oder neuer
 ```
 
 | Datei | Aufgabe |
@@ -41,10 +41,35 @@ npm test    # Node 20 oder neuer
 | `js/darts.js` | Felder, Zahlenring, Checkout-Tabelle und -Prüfung |
 | `js/levels.js` | Stufen, Level und die Generatoren der Aufgaben |
 | `js/session.js` | Ablauf und Wertung einer Runde |
-| `js/highscore.js` | Highscore-Modus: Runden, Punkte und Bestenliste |
+| `js/highscore.js` | Highscore-Modus: Runden und Punkte |
+| `js/avatar.js` | Die Spielerfigur |
+| `js/scores.js`, `js/online.js` | Regeln der Bestenliste und die Verbindung zum Server |
+| `server/` | Server der Bestenliste |
 | `js/geometry.js`, `js/board.js` | Maße, Treffererkennung und Zeichnung der Scheibe |
 | `js/screens/` | Die einzelnen Ansichten |
 
 Ein neues Level ist ein weiterer Eintrag in `STAGES` in `js/levels.js`. Kommt eine Datei dazu, gehört sie auch in die Liste in `sw.js`, damit sie offline verfügbar ist.
+
+### Online-Bestenliste
+
+Vorbereitet, aber noch nicht in Betrieb: Solange `SERVER` in `js/server.js` leer ist, bleibt die Bestenliste auf dem Gerät.
+
+`server/` ist ein kleiner [Cloudflare Worker](https://developers.cloudflare.com/workers/) mit einer D1-Datenbank. Er benutzt dieselben Regeln für Namen und Punkte wie die App (`js/scores.js`).
+
+```sh
+cd server
+npm install
+npm run dev      # http://localhost:8787, die lokale App benutzt ihn automatisch
+npm run migrate  # Änderungen an der Datenbank online übernehmen
+npm run deploy   # neue Fassung veröffentlichen
+```
+
+Einen Eintrag löschen, der Name steht dabei in Kleinbuchstaben:
+
+```sh
+npx wrangler d1 execute dartulator --remote --command "DELETE FROM scores WHERE key = 'benny'"
+```
+
+Die Punkte berechnet das Handy. Der Server lehnt nur Unmögliches ab und bremst zu viele Anfragen, sicher gegen Schummeln ist die Liste nicht.
 
 Schrift: [Archivo](https://github.com/Omnibus-Type/Archivo), SIL Open Font License (`fonts/OFL.txt`).

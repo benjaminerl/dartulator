@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dartulator",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Keine Protokolle: Gespeichert werden nur Name, Punkte und Zeitpunkt.
+  "observability": { "enabled": false },
+  "send_metrics": false,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "dartulator", "migrations_dir": "migrations" }
+  ],
+  // Höchstens 30 Anfragen pro Minute, Anschluss und Art der Anfrage.
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "4180", "simple": { "limit": 30, "period": 60 } }
+  ]
+}

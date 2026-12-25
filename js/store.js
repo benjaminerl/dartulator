@@ -1,7 +1,8 @@
 // Fortschritt und Einstellungen im Browser speichern.
 import { FIELDS, FINISHES } from './darts.js';
 import { LEVELS } from './levels.js';
-import { cleanName, submitScore, findScore, reviveScores } from './highscore.js';
+import { cleanName, cleanLook, keyOf, submitScore, findScore, reviveScores } from './scores.js';
+import { API } from './server.js';
 
 const KEY = 'dartulator.v1';
 
@@ -11,10 +12,27 @@ const fresh = () => ({
   days: { last: null, streak: 0, best: 0 },
   answers: { right: 0, wrong: 0 },
   blitz: 0,
-  scores: [], // Bestenliste, beste zuerst: { name, points, at }
-  player: '', // zuletzt benutzter Name
+  greeted: false, // Popup beim ersten Aufruf schon gezeigt
+  players: [], // aktueller zuerst: { name, look, played }
+  board: { list: [], count: 0 }, // Online-Bestenliste vom letzten Abruf: { name, points, at, look }
+  waiting: [], // Ergebnisse, die noch eingetragen werden
+  scores: [], // Bestenliste dieses Geräts, solange es keinen Server gibt
   prefs: { input: 'pick', ring: true, helper: false, auto: true, buzz: true, sound: false },
 });
+
+const PLAYERS_MAX = 5;
+
+/** Setzt einen Spieler an die erste Stelle, { name, look, played } */
+const putFirst = (list, entry) => [entry, ...list.filter((p) => keyOf(p.name) !== keyOf(entry.name))].slice(0, PLAYERS_MAX);
+
+function revivePlayers(data) {
+  // Vor der Spielerfigur gab es nur den zuletzt benutzten Namen und die Bestenliste.
+  const list = Array.isArray(data.players) ? data.players : [{ name: data.player }, ...reviveScores(data.scores)].map((p) => ({ ...p, played: true }));
+  return list
+    .map((p) => ({ name: cleanName(p?.name), look: cleanLook(p?.look), played: p?.played === true }))
+    .filter((p) => p.name)
+    .reduceRight(putFirst, []);
+}
 
 /** Führt gespeicherte Daten mit den Vorgaben zusammen; Kaputtes wird verworfen. */
 export function revive(raw) {
@@ -27,11 +45,13 @@ export function revive(raw) {
   }
   if (!data || typeof data !== 'object') return base;
   for (const key of Object.keys(base)) {
-    if (key === 'scores' || typeof data[key] !== typeof base[key] || data[key] === null) continue;
+    if (Array.isArray(base[key]) || typeof data[key] !== typeof base[key] || data[key] === null) continue;
     base[key] = typeof base[key] === 'object' ? { ...base[key], ...data[key] } : data[key];
   }
+  base.board = { list: reviveScores(base.board.list), count: Number(base.board.count) || 0 };
+  base.waiting = reviveScores(data.waiting);
   base.scores = reviveScores(data.scores);
-  base.player = cleanName(base.player);
+  base.players = revivePlayers(data);
   return base;
 }
 
@@ -98,27 +118,79 @@ export function recordBlitz(points) {
   return best;
 }
 
-export const scores = () => state.scores;
-export const scoreOf = (name) => findScore(state.scores, name);
-export const player = () => state.player;
+/* ---------- Spieler ---------- */
 
-export function setPlayer(name) {
-  state.player = cleanName(name);
+/** Wer gerade spielt, { name, look, played } oder null. */
+export const player = () => state.players[0] ?? null;
+/** Alle Spieler dieses Geräts, der aktuelle zuerst. */
+export const players = () => state.players;
+const knownPlayer = (name) => state.players.find((p) => keyOf(p.name) === keyOf(name));
+
+/** Speichert Name und Figur und macht den Spieler zum aktuellen. replaces ist der alte Name beim Umbenennen. */
+export function savePlayer({ name, look }, replaces = name) {
+  const entry = { name: cleanName(name), look: cleanLook(look), played: knownPlayer(name)?.played ?? false };
+  state.players = putFirst(state.players.filter((p) => keyOf(p.name) !== keyOf(replaces)), entry);
+  save();
+  return entry;
+}
+
+export function choosePlayer(name) {
+  const entry = knownPlayer(name);
+  if (entry) state.players = putFirst(state.players, entry);
   save();
 }
 
-/** Trägt ein Spiel in die Bestenliste ein: { better, old, rank } */
-export function recordScore(name, points) {
-  const { list, ...outcome } = submitScore(state.scores, name, points);
-  state.scores = list;
+/** Das Popup beim ersten Aufruf kommt genau einmal. */
+export const isGreeted = () => state.greeted;
+export function setGreeted() {
+  state.greeted = true;
   save();
-  return outcome;
 }
 
-export function removeScore(name) {
-  const entry = scoreOf(name);
-  state.scores = state.scores.filter((e) => e !== entry);
+/* ---------- Highscore ---------- */
+
+/** Mit Server: letzter Abruf und eigene Ergebnisse, die noch warten. Ohne: die Liste dieses Geräts. */
+export const scores = () => (API ? state.waiting.reduce(submitScore, state.board.list) : state.scores);
+export const scoreCount = () => Math.max(API ? state.board.count : 0, scores().length);
+export const scoreOf = (name) => findScore(scores(), name);
+
+export function setBoard({ list, count }) {
+  state.board = { list: reviveScores(list), count };
   save();
+}
+
+const markPlayed = (name) => {
+  const entry = knownPlayer(name);
+  if (entry) entry.played = true;
+};
+
+export const waiting = () => state.waiting;
+/** Merkt ein Ergebnis vor. Die Figur kommt vom Spieler dieses Geräts. */
+export function addWaiting({ name, points, at, look }) {
+  markPlayed(name);
+  state.waiting = submitScore(state.waiting, { name, points, at, look: look ?? knownPlayer(name)?.look });
+  save();
+}
+export function dropWaiting(entry) {
+  state.waiting = state.waiting.filter((e) => e !== entry);
+  save();
+}
+
+/** Einträge aus der Zeit ohne Server. Online gehen sie erst auf Wunsch. */
+export const localScores = () => (API ? state.scores : []);
+export function clearLocalScores() {
+  state.scores = [];
+  save();
+}
+
+/** Trägt ein Ergebnis nur auf diesem Gerät ein, Antwort wie vom Server. */
+export function addLocal({ name, points }) {
+  const old = findScore(state.scores, name)?.points ?? null;
+  markPlayed(name);
+  state.scores = submitScore(state.scores, { name, points, look: knownPlayer(name)?.look });
+  save();
+  const mine = findScore(state.scores, name);
+  return { better: points > (old ?? 0), old, count: state.scores.length, mine: { ...mine, rank: state.scores.indexOf(mine) + 1 } };
 }
 
 export const blitzBest = () => state.blitz;
@@ -146,9 +218,9 @@ export function weakSkills() {
     .map(([id]) => id);
 }
 
-/** Löscht den Lernstand. Einstellungen und Bestenliste bleiben. */
+/** Löscht den Lernstand. Einstellungen und alles zum Highscore bleiben. */
 export function resetAll() {
-  const { prefs: p, scores: s, player: n } = state;
-  state = { ...fresh(), prefs: p, scores: s, player: n };
+  const { skills, levels, days, answers: a, blitz } = fresh();
+  Object.assign(state, { skills, levels, days, answers: a, blitz });
   save();
 }

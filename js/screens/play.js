@@ -2,10 +2,11 @@ import { label, longLabel, colorOf, numOf, playOut, NUMBERS } from '../darts.js'
 import { levelById, makeQuestions, mixQuestions, askSkill, LEVELS } from '../levels.js';
 import { Session, judge, dartsProblem } from '../session.js';
 import { Climb, LIVES } from '../highscore.js';
+import { report } from '../online.js';
 import { Board, slice } from '../board.js';
 import { wire } from '../wire.js';
 import {
-  prefs, strength, recordAnswer, recordLevel, recordBlitz, passedLevels, weakSkills, player, recordScore,
+  prefs, strength, recordAnswer, recordLevel, recordBlitz, passedLevels, weakSkills, player,
 } from '../store.js';
 import { el, chip, wayMarkup, pips, thousands, ICONS, buzz, sound } from '../ui.js';
 import { levelResultView, blitzResultView, roundResultView, scoreResultView } from './result.js';
@@ -194,7 +195,7 @@ export function play(root, id) {
       root.innerHTML = '';
       stopCurrent = play(root, id);
     };
-    if (run.climb) scoreResultView(root, player(), sum, recordScore(player(), sum.points), again);
+    if (run.climb) scoreResultView(root, player().name, sum, sum.points ? report(player().name, sum.points) : null, again);
     else if (run.blitz) blitzResultView(root, sum, recordBlitz(sum.right), again);
     else if (run.level) levelResultView(root, run.level, sum, recordLevel(run.level.id, sum), again);
     else roundResultView(root, run.name, sum, again);
@@ -234,7 +235,7 @@ export function play(root, id) {
   let stopCurrent = () => {
     cleanup();
     // Wer mittendrin aufhört, behält seine Punkte.
-    if (run.climb && session.points) recordScore(player(), session.points);
+    if (run.climb && session.points) report(player().name, session.points);
   };
   next();
   return () => stopCurrent?.();

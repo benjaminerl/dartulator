@@ -1,0 +1,16 @@
+{
+  "name": "dartulator-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Online-Bestenliste für Dartulator (Cloudflare Worker mit D1)",
+  "type": "module",
+  "scripts": {
+    "login": "wrangler login --scopes account:read user:read workers:write workers_scripts:write d1:write",
+    "dev": "wrangler d1 migrations apply dartulator --local && wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "migrate": "wrangler d1 migrations apply dartulator --remote"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

@@ -6,6 +6,9 @@ import { highscore } from './screens/highscore.js';
 import { lookup } from './screens/lookup.js';
 import { progress, settings } from './screens/progress.js';
 import { ICONS } from './ui.js';
+import { sendLater } from './online.js';
+import { isGreeted, setGreeted, player } from './store.js';
+import { openProfile } from './screens/profile.js';
 
 const ROUTES = {
   '': { view: home, tab: 'train', title: 'Dartulator' },
@@ -50,8 +53,23 @@ function render() {
 }
 
 addEventListener('hashchange', render);
+addEventListener('online', sendLater);
 history.scrollRestoration = 'manual';
 render();
+sendLater();
+
+// Beim ersten Aufruf stellt man sich vor. Mitten in ein Training platzt das Popup nicht.
+if (!isGreeted() && !location.hash.startsWith('#/training')) {
+  openProfile({
+    title: 'Wer spielt?',
+    edit: player(),
+    skip: 'Später',
+    onDone: (saved) => {
+      setGreeted();
+      if (saved) render();
+    },
+  });
+}
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // Manche Browser sperren das. Dann läuft die Seite eben nur mit Netz.

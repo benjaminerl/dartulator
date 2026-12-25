@@ -1,64 +1,53 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  Climb, ROUNDS, PER_ROUND, LIVES, NAME_MAX, pointsFor, limitFor, cleanName, submitScore, findScore, reviveScores,
-} from '../js/highscore.js';
+import { Climb, ROUNDS, PER_ROUND, LIVES, pointsFor, limitFor } from '../js/highscore.js';
+import { cleanName, cleanLook, submitScore as submit, findScore, reviveScores, NAME_MAX, MAX_POINTS } from '../js/scores.js';
+import { avatar, lookFor, makeLook, randomLook, splitLook, HAIRS, HAIR_COLORS, SHIRT_COLORS } from '../js/avatar.js';
 import { levelById, makeQuestions } from '../js/levels.js';
 import { revive } from '../js/store.js';
 
-const add = (list, name, points, at) => submitScore(list, name, points, at);
+/** Kurzform ohne Figur. */
+const submitScore = (list, name, points, at) => submit(list, { name, points, at }).map(({ look, ...e }) => e);
 
 test('Gleicher Name: nur mehr Punkte ersetzen den Highscore', () => {
-  let r = add([], 'Benny', 500, 1);
-  assert.deepEqual([r.better, r.old, r.rank], [true, null, 1]);
-
-  const lower = add(r.list, 'Benny', 300, 2);
-  assert.deepEqual([lower.better, lower.old, lower.rank], [false, 500, 1]);
-  assert.deepEqual(lower.list, [{ name: 'Benny', points: 500, at: 1 }]);
-
-  const same = add(r.list, 'Benny', 500, 3);
-  assert.equal(same.better, false);
-  assert.equal(same.list[0].at, 1);
-
-  const higher = add(r.list, 'Benny', 501, 4);
-  assert.deepEqual([higher.better, higher.old], [true, 500]);
-  assert.deepEqual(higher.list, [{ name: 'Benny', points: 501, at: 4 }]);
+  const list = submitScore([], 'Benny', 500, 1);
+  assert.deepEqual(submitScore(list, 'Benny', 300, 2), [{ name: 'Benny', points: 500, at: 1 }]);
+  assert.deepEqual(submitScore(list, 'Benny', 500, 3), [{ name: 'Benny', points: 500, at: 1 }]);
+  assert.deepEqual(submitScore(list, 'Benny', 501, 4), [{ name: 'Benny', points: 501, at: 4 }]);
 });
 
-test('Schreibweise und Leerzeichen machen keinen neuen Namen', () => {
-  const { list } = add([], 'Benny K', 100, 1);
-  for (const name of ['benny k', '  BENNY   K ', 'Benny\tK']) {
-    const r = add(list, name, 200, 2);
-    assert.equal(r.list.length, 1, name);
-    assert.equal(r.old, 100, name);
+test('Schreibweise, Leerzeichen und Unsichtbares machen keinen neuen Namen', () => {
+  const list = submitScore([], 'Benny K', 100, 1);
+  for (const name of ['benny k', '  BENNY   K ', 'Benny\tK', 'Ben\u200bny K', '\ufeffBenny K\u00ad']) {
+    assert.deepEqual(submitScore(list, name, 200, 2).map((e) => e.points), [200], JSON.stringify(name));
   }
-  assert.equal(add(list, 'Benny', 50, 2).list.length, 2);
+  assert.equal(submitScore(list, 'Benny', 50, 2).length, 2);
   // ü als ein Zeichen oder als u mit Punkten
-  assert.equal(add(add([], 'J\u00fcrgen', 1, 1).list, 'Ju\u0308rgen', 2, 2).list.length, 1);
+  assert.equal(submitScore(submitScore([], 'J\u00fcrgen', 1, 1), 'Ju\u0308rgen', 2, 2).length, 1);
 });
 
 test('Reihenfolge: beste zuerst, bei Gleichstand der frühere', () => {
   let list = [];
-  for (const [n, p, at] of [['A', 100, 1], ['B', 300, 2], ['C', 200, 3], ['D', 300, 4]]) list = add(list, n, p, at).list;
+  for (const [n, p, at] of [['A', 100, 1], ['B', 300, 2], ['C', 200, 3], ['D', 300, 4]]) list = submitScore(list, n, p, at);
   assert.deepEqual(list.map((e) => e.name), ['B', 'D', 'C', 'A']);
-  assert.equal(add(list, 'A', 250, 5).rank, 3);
-  assert.equal(add(list, 'A', 10, 5).rank, 4);
 });
 
-test('Ohne Namen oder ohne Punkte kein Eintrag', () => {
-  assert.deepEqual(add([], '   ', 100), { list: [], better: false, old: null, rank: null });
-  assert.deepEqual(add([], 'Benny', 0), { list: [], better: false, old: null, rank: null });
+test('Ohne Namen oder mit unmöglichen Punkten kein Eintrag', () => {
+  for (const [name, points] of [['   ', 100], ['\u200d', 5], ['Benny', 0], ['Benny', -5], ['Benny', 1.5], ['Benny', '7'], ['Benny', MAX_POINTS + 1]]) {
+    assert.deepEqual(submitScore([], name, points), [], `${name} ${points}`);
+  }
 });
 
 test('Namen werden aufgeräumt', () => {
   assert.equal(cleanName('  Lea \n Marie '), 'Lea Marie');
   assert.equal(cleanName('x'.repeat(50)).length, NAME_MAX);
   assert.equal(cleanName('\u202eabc'), 'abc');
+  assert.equal(cleanName('a\ud800b'), 'ab');
   assert.equal(cleanName(undefined), '');
   // Emojis werden nicht in der Mitte zerschnitten
   assert.equal([...cleanName('🎯'.repeat(30))].length, NAME_MAX);
   for (const name of ['__proto__', 'constructor', '<b>x</b>']) {
-    assert.equal(findScore(add([], name, 5, 1).list, name).points, 5);
+    assert.equal(findScore(submitScore([], name, 5, 1), name).points, 5);
   }
 });
 
@@ -68,15 +57,56 @@ test('Gespeicherte Bestenliste: kaputte Einträge fallen weg', () => {
     { name: 'A', points: 10, at: 1 }, null, 'x', { name: 5, points: 5 }, { name: 'B', points: '9' }, { name: 'C', points: -3 },
     { name: 'a', points: 30, at: 2 }, { name: 'D', points: 20 },
   ]);
-  assert.deepEqual(list, [{ name: 'a', points: 30, at: 2 }, { name: 'D', points: 20, at: 0 }]);
+  assert.deepEqual(list, [{ name: 'a', points: 30, at: 2, look: null }, { name: 'D', points: 20, at: 0, look: null }]);
 });
 
-test('Alter Spielstand ohne Bestenliste bleibt erhalten', () => {
+test('Alte Spielstände bleiben erhalten', () => {
   const old = revive('{"blitz":12,"levels":{"1-1":{"darts":3}},"prefs":{"sound":true}}');
-  assert.deepEqual([old.scores, old.player, old.blitz, old.levels['1-1'].darts], [[], '', 12, 3]);
-  const now = revive('{"player":" Benny ","scores":[{"name":"Benny","points":7,"at":3}]}');
-  assert.equal(now.player, 'Benny');
-  assert.deepEqual(now.scores, [{ name: 'Benny', points: 7, at: 3 }]);
+  assert.deepEqual([old.scores, old.waiting, old.board, old.players, old.greeted], [[], [], { list: [], count: 0 }, [], false]);
+  assert.deepEqual([old.blitz, old.levels['1-1'].darts], [12, 3]);
+  // Stand mit Namen, aber noch ohne Figur
+  const local = revive('{"player":" Benny ","scores":[{"name":"Lea","points":9,"at":3},{"name":"Benny","points":7,"at":3}]}');
+  assert.deepEqual(local.scores.map((e) => e.name), ['Lea', 'Benny']);
+  assert.deepEqual(local.players, [{ name: 'Benny', look: null, played: true }, { name: 'Lea', look: null, played: true }]);
+  assert.equal(local.greeted, false);
+  assert.deepEqual(revive('{"board":7,"waiting":{},"players":"x"}').board, { list: [], count: 0 });
+  const now = revive('{"greeted":true,"players":[{"name":"A","look":"1-000000-ffffff"},{"name":"B","look":"kaputt","played":true},{"name":""},null,{"name":"a"}]}');
+  assert.deepEqual(now.players, [{ name: 'A', look: '1-000000-ffffff', played: false }, { name: 'B', look: null, played: true }]);
+});
+
+test('Figur: sechs Frisuren, freie Farben, nichts Fremdes im SVG', () => {
+  assert.equal(HAIRS.length, 6);
+  assert.equal(new Set(HAIRS.map((h) => h.name)).size, 6);
+  for (let hair = 0; hair < 6; hair++) {
+    const look = makeLook(hair, 'a1b2c3', '00ff7f');
+    assert.equal(cleanLook(look), look);
+    assert.deepEqual(splitLook(look), { hair, hairColor: 'a1b2c3', shirt: '00ff7f' });
+    const svg = avatar(look);
+    assert.ok(svg.includes('--haar:#a1b2c3') && svg.includes('--trikot:#00ff7f'));
+    assert.doesNotMatch(svg, /undefined|NaN/);
+  }
+  for (const bad of ['6-a1b2c3-00ff7f', '1-A1B2C3-00ff7f', '1-red-blue', '1-a1b2c3-00ff7f"><script>', '', null, 5, {}, ['1-a1b2c3-00ff7f']]) {
+    assert.equal(cleanLook(bad), null, String(bad));
+    assert.doesNotMatch(avatar(bad), /script/);
+  }
+  for (const c of [...HAIR_COLORS, ...SHIRT_COLORS]) assert.match(c, /^[0-9a-f]{6}$/);
+  for (let i = 0; i < 200; i++) assert.ok(cleanLook(randomLook()));
+  assert.ok(cleanLook(makeLook(5, HAIR_COLORS[0], SHIRT_COLORS[5])) && cleanLook(randomLook(() => 0.999999)));
+});
+
+test('Figur: ohne Auswahl ergibt sie sich fest aus dem Namen', () => {
+  assert.equal(lookFor('Benny'), lookFor(' benny '));
+  assert.equal(lookFor('Benny', '2-111111-222222'), '2-111111-222222');
+  const seen = new Set(Array.from({ length: 200 }, (_, i) => lookFor(`Spieler ${i}`)));
+  assert.ok([...seen].every(cleanLook));
+  assert.ok(seen.size > 60, `${seen.size} verschiedene`);
+});
+
+test('Figur wechselt nur mit einem neuen Highscore', () => {
+  const list = submit([], { name: 'Benny', points: 50, at: 1, look: '1-111111-222222' });
+  assert.equal(submit(list, { name: 'Benny', points: 40, look: '2-111111-222222' })[0].look, '1-111111-222222');
+  assert.equal(submit(list, { name: 'Benny', points: 60, look: '2-111111-222222' })[0].look, '2-111111-222222');
+  assert.equal(submit([], { name: 'Benny', points: 50, look: 'quatsch' })[0].look, null);
 });
 
 test('Punkte: schneller und später bringt mehr', () => {

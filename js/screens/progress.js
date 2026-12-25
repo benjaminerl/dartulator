@@ -1,6 +1,7 @@
 import { Board } from '../board.js';
 import { strength, learnedFields, learnedFinishes, streak, answers, blitzBest, weakSkills, levelDarts, prefs, setPref, resetAll } from '../store.js';
 import { LEVELS, skillName } from '../levels.js';
+import { API } from '../server.js';
 import { el, topbar, segmented, bindSegmented, sound, buzz } from '../ui.js';
 
 export function progress(root) {
@@ -82,5 +83,7 @@ export function settings(root) {
     reset.replaceWith(el('<p class="foot-note" role="status">Fortschritt gelöscht. Dein Board ist wieder leer, die Bestenliste bleibt.</p>'));
   };
   root.append(reset);
-  root.append(el('<p class="foot-note">Alles bleibt auf diesem Gerät. Es gibt kein Konto und keine Datenübertragung.</p>'));
+  root.append(el(`<p class="foot-note">${API
+    ? 'Dein Lernstand bleibt auf diesem Gerät. Nur im Highscore-Modus gehen Name, Figur und Punkte an die Online-Bestenliste.'
+    : 'Alles bleibt auf diesem Gerät. Es gibt kein Konto und keine Datenübertragung.'}</p>`));
 }
