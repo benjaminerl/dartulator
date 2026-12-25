@@ -275,13 +275,18 @@ const lives = (n) => pips(n).replace(/aria-label="[^"]*"/, `aria-label="Noch ${n
 
 /* ---------- Darstellung der Aufgabe ---------- */
 
-const fieldName = (id) => (numOf(id) === 25 ? 'BULL' : id[0] === 'S' ? String(numOf(id)) : id);
+const BULL_PLACE = { S25: 'Ring um die Mitte', D25: 'Genau in der Mitte' };
+
+/** Feldname groß: Zahlen aus Draht, die beiden Bulls als Wort. */
+function fieldName(id, size) {
+  if (numOf(id) === 25) return `<strong class="bull-name">${longLabel(id)}</strong>`;
+  return wire(id[0] === 'S' ? numOf(id) : id, size, longLabel(id));
+}
 
 const SHOW = {
   field({ q, show }) {
     const { id } = q.show;
-    const caption = { S25: 'Ring um die Mitte', D25: 'Die Mitte' }[id] ?? longLabel(id);
-    show.innerHTML = `<div class="q-field">${slice(id)}<div>${wire(fieldName(id), numOf(id) === 25 ? 'wire-l' : 'wire-xl', longLabel(id))}<p>${caption}</p></div></div>`;
+    show.innerHTML = `<div class="q-field">${slice(id)}<div>${fieldName(id, 'wire-xl')}<p>${BULL_PLACE[id] ?? longLabel(id)}</p></div></div>`;
   },
   reverse({ q, show }) {
     const { value: v, ring } = q.show;
@@ -289,8 +294,8 @@ const SHOW = {
   },
   target({ q, show }) {
     const { id, wedge } = q.show;
-    show.innerHTML = `<div class="q-target">${wire(wedge ? numOf(id) : fieldName(id), 'wire-l', longLabel(id))}<p>${
-      wedge ? 'irgendwo im Segment' : { S25: 'Ring um die Mitte', D25: 'Die Mitte' }[id] ?? longLabel(id)
+    show.innerHTML = `<div class="q-target">${fieldName(id, 'wire-l')}<p>${
+      wedge ? 'irgendwo im Segment' : BULL_PLACE[id] ?? longLabel(id)
     }</p></div>`;
   },
   wedge(view) {
@@ -485,7 +490,7 @@ function fieldPicker(start, rest, onPick) {
       .map(([r, t]) => `<button type="button" data-r="${r}">${t}</button>`)
       .join('')}</div>
     <div class="grid20 in-color" role="group" aria-label="Felder">${NUMBERS.map((n) => `<button type="button" data-n="${n}"></button>`).join('')}</div>
-    <div class="bulls"><button type="button" class="k-gruen" data-id="S25">25</button><button type="button" class="k-rot" data-id="D25">Bull</button></div>
+    <div class="bulls"><button type="button" class="k-gruen" data-id="S25">Single Bull</button><button type="button" class="k-rot" data-id="D25">Bullseye</button></div>
   </div>`);
   const draw = () => {
     box.querySelectorAll('.rings button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === ring)));

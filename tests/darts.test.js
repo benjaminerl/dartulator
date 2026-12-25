@@ -19,7 +19,8 @@ test('Feldwerte', () => {
   assert.equal(value('D16'), 32);
   assert.equal(value('S25'), 25);
   assert.equal(value('D25'), 50);
-  assert.equal(label('D25'), 'Bull');
+  assert.equal(label('D25'), 'Bullseye');
+  assert.equal(label('S25'), 'Single Bull');
 });
 
 test('Boardfarben: T20 rot, T19 grün, 20 schwarz, 1 hell', () => {

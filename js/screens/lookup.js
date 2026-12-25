@@ -19,7 +19,7 @@ function explore(root) {
     if (!id) return;
     const n = numOf(id);
     const text = n === 25
-      ? id === 'D25' ? 'Die Mitte, gilt als Doppel' : 'Der Ring um die Mitte'
+      ? id === 'D25' ? 'Rote Mitte, gilt als Doppel' : 'Grüner Ring um die Mitte'
       : `Nachbarn: ${neighbors(n).join(' und ')}`;
     info.innerHTML = `${wire(value(id), 'wire-l', `${value(id)} Punkte`)}<div><strong>${longLabel(id)}</strong><span>${text}</span></div>`;
   };

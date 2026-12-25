@@ -192,7 +192,7 @@ export function askPossible(rest, n = 3) {
   const way = yes ? standardWay(rest, n) : null;
   let why;
   if (yes) why = way.map(label).join(' · ');
-  else if (n === 3 && rest > 170) why = 'Über 170 geht nichts. T20 T20 Bull ist das Maximum.';
+  else if (n === 3 && rest > 170) why = 'Über 170 geht nichts. T20 T20 Bullseye ist das Maximum.';
   else if (n === 3) why = `${rest} ist eine Bogey-Zahl. Alle: ${BOGEYS.join(', ')}.`;
   else if (n === 1) why = 'Mit einem Dart gehen nur gerade Reste bis 40 und die 50.';
   else why = `Für ${rest} brauchst du ${canFinish(rest, 3) ? 'drei Darts' : 'mehr als drei Darts'}.`;
@@ -278,7 +278,7 @@ export const STAGES = [
       },
       {
         name: 'Alles gemischt', text: 'Doppel, Triple und Bull', par: 4, n: 15,
-        trick: 'Neu dabei: Der Ring um die Mitte zählt 25, die Mitte selbst 50.',
+        trick: 'Neu dabei: Single Bull, der grüne Ring um die Mitte, zählt 25. Bullseye, die rote Mitte, zählt 50.',
         make: (ctx, n) => draw(ALL_VALUES, n, ctx).map(askValue),
       },
       {
@@ -426,7 +426,7 @@ export const STAGES = [
     levels: [
       {
         name: 'Das richtige Doppel', text: '2 bis 40 und 50', par: 4, n: 12, checkout: true,
-        trick: 'Rest halbieren, fertig. Die 50 ist die Ausnahme: Bull.',
+        trick: 'Rest halbieren, fertig. Die 50 ist die Ausnahme: Bullseye.',
         make: checkouts([...range(1, 20).map((n) => 2 * n), 50], 1),
       },
       {
@@ -461,7 +461,7 @@ export const STAGES = [
       },
       {
         name: '131 bis 170', text: 'Die großen Finishes', par: 16, n: 12, checkout: true,
-        trick: 'Zwei Triple, dann ein Doppel. 167 = T20 T19 Bull, 170 = T20 T20 Bull. Bei 161, 164, 167 und 170 endet es immer auf Bull.',
+        trick: 'Zwei Triple, dann ein Doppel. 167 = T20 T19 Bullseye, 170 = T20 T20 Bullseye. Bei 161, 164, 167 und 170 endet es immer auf Bullseye.',
         make: checkouts(byDarts(3, 131, 170), 3),
       },
       {

@@ -1,5 +1,5 @@
 // Kleine Bausteine, die mehrere Ansichten teilen.
-import { label, longLabel, colorOf, value } from './darts.js';
+import { numOf, label, longLabel, colorOf, value } from './darts.js';
 import { prefs } from './store.js';
 
 /** Baut ein Element aus HTML. Alle Texte stammen aus dem Code. Eingaben (Namen) nur über textContent einsetzen. */
@@ -9,7 +9,7 @@ export function el(html) {
   return t.content.firstElementChild;
 }
 
-export const chip = (id) => `<span class="chip k-${colorOf(id)}" aria-label="${longLabel(id)}">${label(id)}</span>`;
+export const chip = (id) => `<span class="chip k-${colorOf(id)}${numOf(id) === 25 ? ' chip-bull' : ''}" aria-label="${longLabel(id)}">${label(id)}</span>`;
 
 /** Weg als Chips, darunter jeweils der Rest danach. */
 export function wayMarkup(rest, way) {

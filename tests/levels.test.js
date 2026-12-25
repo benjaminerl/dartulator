@@ -53,7 +53,7 @@ function evaluate(text) {
       op = t;
       continue;
     }
-    const n = /^[SDT]\d+$/.test(t) ? value(t) : t === 'Bull' ? 50 : Number(t);
+    const n = /^[SDT]\d+$/.test(t) ? value(t) : t === 'Bullseye' ? 50 : Number(t);
     if (Number.isNaN(n)) continue; // Beschriftung wie „Rest“
     result = op === '+' ? result + n : op === '−' ? result - n : result * n;
   }

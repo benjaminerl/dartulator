@@ -1,5 +1,5 @@
 // Reine Darts-Logik ohne Oberfläche.
-// Felder sind kurze Kennungen: S20, D20, T20, S25 (Single Bull), D25 (Bull).
+// Felder sind kurze Kennungen: S20, D20, T20, S25 (Single Bull), D25 (Bullseye).
 
 /** Zahlenring im Uhrzeigersinn, beginnend oben. */
 export const RING = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
@@ -19,15 +19,15 @@ export const FIELDS = [
   'D25',
 ];
 
-/** Kurzform, wie man sie aufschreibt: 20, D20, T20, 25, Bull. */
+/** Kurzform, wie man sie aufschreibt: 20, D20, T20. Die beiden Bulls stehen immer ausgeschrieben. */
 export function label(id) {
-  if (id === 'D25') return 'Bull';
+  if (numOf(id) === 25) return longLabel(id);
   return id[0] === 'S' ? String(numOf(id)) : id;
 }
 
 /** Ausgeschrieben, für Überschriften und Screenreader. */
 export function longLabel(id) {
-  if (id === 'D25') return 'Bull';
+  if (id === 'D25') return 'Bullseye';
   if (id === 'S25') return 'Single Bull';
   return `${{ S: 'Single', D: 'Doppel', T: 'Triple' }[id[0]]} ${numOf(id)}`;
 }

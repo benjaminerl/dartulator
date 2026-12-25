@@ -2,8 +2,8 @@
 import { value, numOf, label, total } from './darts.js';
 
 export function whyField(id) {
-  if (id === 'S25') return 'Der Ring um die Mitte zählt immer 25.';
-  if (id === 'D25') return 'Die Mitte zählt 50 und gilt als Doppel.';
+  if (id === 'S25') return 'Single Bull ist der grüne Ring um die Mitte und zählt 25.';
+  if (id === 'D25') return 'Bullseye ist die rote Mitte, zählt 50 und gilt als Doppel.';
   const n = numOf(id);
   const v = value(id);
   if (id[0] === 'S') return `Single ${n} zählt einfach ${n}.`;
