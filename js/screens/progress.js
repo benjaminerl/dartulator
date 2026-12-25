@@ -74,12 +74,12 @@ export function settings(root) {
   reset.onclick = () => {
     if (!armed) {
       armed = true;
-      reset.firstElementChild.textContent = 'Wirklich alles löschen?';
+      reset.firstElementChild.textContent = 'Lernstand wirklich löschen?';
       reset.classList.add('is-armed');
       return;
     }
     resetAll();
-    reset.replaceWith(el('<p class="foot-note" role="status">Fortschritt gelöscht. Dein Board ist wieder leer.</p>'));
+    reset.replaceWith(el('<p class="foot-note" role="status">Fortschritt gelöscht. Dein Board ist wieder leer, die Bestenliste bleibt.</p>'));
   };
   root.append(reset);
   root.append(el('<p class="foot-note">Alles bleibt auf diesem Gerät. Es gibt kein Konto und keine Datenübertragung.</p>'));

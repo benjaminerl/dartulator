@@ -1,13 +1,14 @@
 import { label, longLabel, colorOf, numOf, playOut, NUMBERS } from '../darts.js';
 import { levelById, makeQuestions, mixQuestions, askSkill, LEVELS } from '../levels.js';
 import { Session, judge, dartsProblem } from '../session.js';
+import { Climb, LIVES } from '../highscore.js';
 import { Board, slice } from '../board.js';
 import { wire } from '../wire.js';
 import {
-  prefs, strength, recordAnswer, recordLevel, recordBlitz, passedLevels, weakSkills,
+  prefs, strength, recordAnswer, recordLevel, recordBlitz, passedLevels, weakSkills, player, recordScore,
 } from '../store.js';
-import { el, chip, wayMarkup, ICONS, buzz, sound } from '../ui.js';
-import { levelResultView, blitzResultView, roundResultView } from './result.js';
+import { el, chip, wayMarkup, pips, thousands, ICONS, buzz, sound } from '../ui.js';
+import { levelResultView, blitzResultView, roundResultView, scoreResultView } from './result.js';
 
 const BLITZ_SECONDS = 60;
 
@@ -21,6 +22,9 @@ function setup(id) {
     const skills = weakSkills().slice(0, 12);
     if (!skills.length) return null;
     return { name: 'Wackler', back: '#/', questions: skills.map((s) => askSkill(s)) };
+  }
+  if (id === 'highscore') {
+    return player() ? { name: 'Highscore', back: '#/highscore', climb: true } : null;
   }
   if (id === 'blitz') {
     const quick = (l) => !l.checkout && !l.ordered && l.stage.id <= 4;
@@ -64,9 +68,9 @@ function stopwatch() {
 
 export function play(root, id) {
   const run = setup(id);
-  if (!run) return void location.replace('#/');
+  if (!run) return void location.replace(id === 'highscore' ? '#/highscore' : '#/');
 
-  const session = new Session(run.questions, { repeat: run.repeat !== false });
+  const session = run.climb ? new Climb() : new Session(run.questions, { repeat: run.repeat !== false });
   const clock = stopwatch();
   const total = stopwatch();
   let timer = null;
@@ -79,8 +83,10 @@ export function play(root, id) {
     <div class="play">
       <header class="run-top">
         <a class="icon-btn" href="${run.back}" aria-label="Training beenden">${ICONS.close}</a>
-        ${run.blitz
-          ? '<div class="time"><i></i></div><strong class="run-count" aria-live="off">0</strong>'
+        ${run.climb ? `<div class="time"><i></i></div><span class="lives">${lives(LIVES)}</span><strong class="run-count run-points" aria-live="off">0</strong>` : ''}
+        ${run.blitz ? '<div class="time"><i></i></div><strong class="run-count" aria-live="off">0</strong>' : ''}
+        ${run.blitz || run.climb
+          ? ''
           : `<div class="ticks" role="img" aria-label="Verlauf">${run.questions.map(() => '<i></i>').join('')}</div>`}
       </header>
       ${run.limit ? '<div class="time time-slim"><i></i></div>' : ''}
@@ -93,6 +99,11 @@ export function play(root, id) {
   const $ = (s) => page.querySelector(s);
   const bar = $('.time i');
 
+  const lead = () => {
+    if (session.isRepeat) return '<b>Noch einmal:</b> ';
+    return run.climb && session.startsRound && session.round > 1 ? `<b>Runde ${session.round}:</b> ` : '';
+  };
+
   /* ---------- Aufgabe zeigen ---------- */
 
   function next() {
@@ -103,12 +114,12 @@ export function play(root, id) {
     onKey = null;
     $('.sheet').hidden = true;
     page.className = `play in-${q.input}${q.input === 'darts' && prefs().input === 'board' ? ' on-board' : ''} show-${q.show.kind}`;
-    $('.ask').innerHTML = `${session.isRepeat ? '<b>Noch einmal:</b> ' : ''}${q.ask}`;
+    $('.ask').innerHTML = `${lead()}${q.ask}`;
     const show = $('.show');
     const input = $('.input');
     show.innerHTML = '';
     input.innerHTML = '';
-    view = { q, show, input, submit: (given, extra) => submit(q, given, extra) };
+    view = { q, show, input, helper: prefs().helper && !run.climb, submit: (given, extra) => submit(q, given, extra) };
     SHOW[q.show.kind](view);
     INPUT[q.input](view, (fn) => (onKey = fn));
     show.classList.remove('enter');
@@ -122,14 +133,17 @@ export function play(root, id) {
   function submit(q, given, extra = {}) {
     if (busy) return;
     busy = true;
+    view.done = true;
     onKey = null;
     const ms = clock.ms();
     const late = extra.late === true;
     const verdict = late ? { ok: false } : judge(q, given);
     const first = !session.isRepeat;
     const tick = first && page.querySelectorAll('.ticks i')[session.index];
-    session.answer(verdict.ok, ms);
-    recordAnswer(q.skill, verdict.ok);
+    const gain = session.answer(verdict.ok, ms);
+    // Am Highscore spielen auch andere mit, darum bleibt der Lernstand außen vor.
+    if (run.climb) showPoints(gain);
+    else recordAnswer(q.skill, verdict.ok);
     if (tick) tick.className = verdict.ok ? 'ok' : 'no';
     view.reveal?.(verdict.ok, given);
     page.classList.add(verdict.ok ? 'is-right' : 'is-wrong');
@@ -140,18 +154,24 @@ export function play(root, id) {
       $('.run-count').textContent = session.right;
       if (!verdict.ok) sheet(q, given, verdict, late, false);
       wait = setTimeout(next, verdict.ok ? 260 : 1500);
-    } else if (verdict.ok && !verdict.note) {
+    } else if (verdict.ok && (run.climb || !verdict.note)) {
       wait = setTimeout(next, q.input === 'board' || q.input === 'darts' ? 650 : 420);
     } else {
       sheet(q, given, verdict, late, true);
     }
   }
 
+  function showPoints(gain) {
+    $('.run-count').textContent = thousands(session.points);
+    if (gain) $('.run-count').append(el(`<small class="gain">+${gain}</small>`));
+    else $('.lives').innerHTML = lives(session.lives);
+  }
+
   function sheet(q, given, verdict, late, button) {
     const s = $('.sheet');
     const { title, body } = explain(q, given, verdict, late);
     s.className = `sheet ${verdict.ok ? 'sheet-good' : 'sheet-bad'}`;
-    s.innerHTML = `<h2>${title}</h2>${body}${button ? '<button type="button" class="btn btn-ink"><span>Weiter</span></button>' : ''}`;
+    s.innerHTML = `<h2>${title}</h2>${body}${button ? `<button type="button" class="btn btn-ink"><span>${session.current ? 'Weiter' : 'Zum Ergebnis'}</span></button>` : ''}`;
     s.hidden = false;
     if (!button) return;
     const go = s.querySelector('.btn');
@@ -166,6 +186,7 @@ export function play(root, id) {
 
   function finish() {
     cleanup();
+    stopCurrent = null;
     const sum = session.summary(run.level?.par ?? 0);
     root.innerHTML = '';
     scrollTo(0, 0);
@@ -173,14 +194,15 @@ export function play(root, id) {
       root.innerHTML = '';
       stopCurrent = play(root, id);
     };
-    if (run.blitz) blitzResultView(root, sum, recordBlitz(sum.right), again);
+    if (run.climb) scoreResultView(root, player(), sum, recordScore(player(), sum.points), again);
+    else if (run.blitz) blitzResultView(root, sum, recordBlitz(sum.right), again);
     else if (run.level) levelResultView(root, run.level, sum, recordLevel(run.level.id, sum), again);
     else roundResultView(root, run.name, sum, again);
   }
 
   /* ---------- Uhr und Tastatur ---------- */
 
-  if (run.limit || run.blitz) {
+  if (run.limit || run.blitz || run.climb) {
     timer = setInterval(() => {
       if (run.blitz) {
         const left = 1 - total.ms() / (BLITZ_SECONDS * 1000);
@@ -188,7 +210,7 @@ export function play(root, id) {
         bar.classList.toggle('low', left < 0.17);
         if (left <= 0) finish();
       } else if (!busy) {
-        const left = 1 - clock.ms() / (run.limit * 1000);
+        const left = 1 - clock.ms() / ((run.limit ?? session.limit) * 1000);
         bar.style.transform = `scaleX(${Math.max(0, left)})`;
         bar.classList.toggle('low', left < 0.35);
         if (left <= 0) submit(session.current, null, { late: true });
@@ -209,10 +231,16 @@ export function play(root, id) {
     removeEventListener('keydown', keydown);
   }
 
-  let stopCurrent = cleanup;
+  let stopCurrent = () => {
+    cleanup();
+    // Wer mittendrin aufhört, behält seine Punkte.
+    if (run.climb && session.points) recordScore(player(), session.points);
+  };
   next();
   return () => stopCurrent?.();
 }
+
+const lives = (n) => pips(n).replace(/aria-label="[^"]*"/, `aria-label="Noch ${n} von ${LIVES} Darts"`);
 
 /* ---------- Darstellung der Aufgabe ---------- */
 
@@ -321,6 +349,7 @@ const INPUT = {
   pick(view) {
     const grid = el(`<div class="grid20" role="group" aria-label="Zahlen">${NUMBERS.map((n) => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div>`);
     onPress(grid, (b) => {
+      if (view.done) return;
       const n = Number(b.dataset.n);
       b.classList.add(n === view.q.answer ? 'hit' : 'miss');
       if (n !== view.q.answer) grid.querySelector(`[data-n="${view.q.answer}"]`).classList.add('hit');
@@ -341,6 +370,7 @@ const INPUT = {
     const board = new Board({
       numbers: 'none', aim: wedge ? 'wedge' : 'exact', label: 'Dartscheibe ohne Zahlen, tippe auf das gesuchte Feld',
       onThrow: (hit) => {
+        if (view.done) return;
         board.lock();
         board.addDart(hit.x, hit.y);
         view.submit(hit);
@@ -363,7 +393,7 @@ const INPUT = {
     const row = el(`<div class="slots"><ol>${Array.from({ length: q.max }, () => '<li></li>').join('')}</ol>
       <button type="button" class="slot-undo" aria-label="Letzten Dart zurücknehmen">${ICONS.undo}</button></div>`);
     show.append(row);
-    if (prefs().helper && q.goal !== 'stellen' && q.max > 1) show.append(el('<p class="helper" aria-live="polite"></p>'));
+    if (view.helper && q.goal !== 'stellen' && q.max > 1) show.append(el('<p class="helper" aria-live="polite"></p>'));
 
     const draw = (preview = '') => {
       row.querySelectorAll('li').forEach((li, i) => {
@@ -375,12 +405,12 @@ const INPUT = {
       if (helper) helper.textContent = thrown.length ? `Zwischenrest ${playOut(q.rest, thrown, q.max).left}` : `Rest ${q.rest}`;
     };
     const undo = () => {
-      if (!thrown.pop()) return;
+      if (view.done || !thrown.pop()) return;
       board?.popDart();
       draw();
     };
     const add = (id) => {
-      if (thrown.length >= q.max) return;
+      if (view.done || thrown.length >= q.max) return;
       thrown.push(id);
       draw();
       if (q.goal === 'stellen' || playOut(q.rest, thrown, q.max).state !== 'offen') {
@@ -398,6 +428,7 @@ const INPUT = {
         numbers: ring ? 'all' : 'none', aim: 'exact', label: 'Dartscheibe, tippe auf deine Ziele',
         onAim: (hit) => draw(!hit ? '' : ring || numOf(hit.id) === 25 ? label(hit.id) : longLabel(hit.id).split(' ')[0]),
         onThrow: (hit) => {
+          if (view.done) return;
           board.addDart(hit.x, hit.y);
           add(hit.id);
         },

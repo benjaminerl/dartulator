@@ -2,6 +2,7 @@
 import { home, stage } from './screens/home.js';
 import { intro } from './screens/intro.js';
 import { play } from './screens/play.js';
+import { highscore } from './screens/highscore.js';
 import { lookup } from './screens/lookup.js';
 import { progress, settings } from './screens/progress.js';
 import { ICONS } from './ui.js';
@@ -11,6 +12,7 @@ const ROUTES = {
   stufe: { view: stage, tab: 'train', title: 'Stufe' },
   level: { view: intro, title: 'Level' },
   training: { view: play, title: 'Training' },
+  highscore: { view: highscore, tab: 'train', title: 'Highscore' },
   nachschlagen: { view: lookup, tab: 'look', title: 'Nachschlagen' },
   fortschritt: { view: progress, tab: 'prog', title: 'Fortschritt' },
   einstellungen: { view: settings, title: 'Einstellungen' },

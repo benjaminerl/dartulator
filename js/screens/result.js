@@ -1,7 +1,9 @@
 import { nextLevel } from '../levels.js';
 import { Board } from '../board.js';
 import { wire } from '../wire.js';
-import { el, chip, seconds, buzz, sound } from '../ui.js';
+import { scores } from '../store.js';
+import { el, chip, seconds, thousands, pointWord, buzz, sound } from '../ui.js';
+import { ranking } from './highscore.js';
 
 /** Eine verpasste Aufgabe in einer Zeile. */
 function recap(q) {
@@ -102,3 +104,31 @@ export function blitzResultView(root, sum, best, again) {
   dock(root, [['Zur Übersicht', '', () => (location.hash = '#/')], ['Nochmal', '', again, true]]);
 }
 
+/** outcome = { better, old, rank } aus der Bestenliste */
+export function scoreResultView(root, name, sum, { better, old, rank }, again) {
+  const list = scores();
+  const page = el(`
+    <article class="result">
+      <div class="result-num">${wire(sum.points, 'wire-xl', thousands(sum.points))}<span>${sum.points === 1 ? 'Punkt' : 'Punkte'}</span></div>
+      <h1>${better ? (old === null ? 'Neu in der Liste' : 'Neuer Highscore') : 'Runde vorbei'}</h1>
+      <p class="result-sum"></p>
+      <p class="result-hint">${sum.right} richtig, bis Runde ${sum.round} gekommen.</p>
+      <section class="ranking-box"></section>
+      ${missList(sum.misses)}
+    </article>`);
+  let text = 'Für einen Eintrag brauchst du mindestens eine richtige Antwort.';
+  if (better) text = `${name}, Platz ${rank} von ${list.length}.${old === null ? '' : ` Vorher waren es ${thousands(old)}.`}`;
+  else if (old !== null) {
+    text = sum.points === old
+      ? `Genau dein Highscore, ${name}. Er bleibt bei ${pointWord(old, 'Punkten')}.`
+      : `${name}, dein Highscore bleibt bei ${pointWord(old, 'Punkten')}. Es fehlten ${thousands(old - sum.points)}.`;
+  }
+  page.querySelector('.result-sum').textContent = text;
+  if (list.length) page.querySelector('.ranking-box').append(el('<header><h2>Bestenliste</h2></header>'), ranking(list, { current: name }));
+  if (better) {
+    sound('three');
+    buzz([20, 280, 20, 280, 60]);
+  }
+  root.append(page);
+  dock(root, [['Anderer Name', '', () => (location.hash = '#/highscore')], ['Nochmal', '', again, true]]);
+}

@@ -2,7 +2,7 @@
 import { label, longLabel, colorOf, value } from './darts.js';
 import { prefs } from './store.js';
 
-/** Baut ein Element aus HTML. Alle Texte stammen aus dem Code, nie aus Eingaben. */
+/** Baut ein Element aus HTML. Alle Texte stammen aus dem Code. Eingaben (Namen) nur über textContent einsetzen. */
 export function el(html) {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
@@ -30,6 +30,12 @@ export function pips(n) {
 
 /** 3.5 -> „3,5 s“, 4 -> „4 s“ */
 export const seconds = (s) => `${s.toFixed(1).replace('.0', '').replace('.', ',')} s`;
+
+/** 1240 -> „1.240“ */
+export const thousands = (n) => n.toLocaleString('de-DE', { useGrouping: 'always' });
+
+/** „1 Punkt“, „20 Punkte“, im Dativ „20 Punkten“ */
+export const pointWord = (n, many = 'Punkte') => `${thousands(n)} ${n === 1 ? 'Punkt' : many}`;
 
 export const ICONS = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5L7.5 12l7.5 7.5"/></svg>',

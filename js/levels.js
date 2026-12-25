@@ -494,11 +494,11 @@ export const STAGES = [
         name: 'Reicht das noch?', text: 'Rest und Darts vergleichen', par: 5, n: 14,
         trick: 'Mit zwei Darts ist bei 110 Schluss, und 99, 102, 103, 105, 106, 108 und 109 gehen auch nicht. Mit einem Dart: gerade bis 40, oder 50.',
         make: ({ rng }, n) =>
-          unique(n, (i) => {
+          shuffle(unique(n, (i) => {
             const darts = pick([1, 2, 2, 3], rng);
             const rest = darts === 1 ? int(26, 52, rng) : darts === 2 ? int(90, 114, rng) : int(152, 172, rng);
             return canFinish(rest, darts) === (i % 2 === 0) ? askPossible(rest, darts) : null;
-          }),
+          }), rng),
       },
       {
         name: 'Du bist der Schreiber', text: 'Board lesen, ganzes Leg mitschreiben', par: 14, ordered: true, leg: true,

@@ -21,6 +21,8 @@ Jedes Level gibt bis zu drei Darts: einen ab 75 % richtig, zwei ab 90 %, drei f�
 
 Checkouts gibst du auf zwei Arten ein: Felder auswählen oder direkt aufs Board tippen, dort auf Wunsch ohne Zahlenring. Jeder gültige Weg zählt. Weicht er vom üblichen ab, siehst du beide.
 
+Im **Highscore-Modus** spielst du unter deinem Namen um den besten Platz der Bestenliste. Die Aufgaben werden von Runde zu Runde schwerer, schnelle Antworten bringen bis zu doppelte Punkte, und nach drei Fehlern ist Schluss. Pro Name gibt es einen Eintrag, den nur eine höhere Punktzahl ersetzt. Die Liste liegt auf dem Gerät, auf dem gespielt wird.
+
 Dazu kommen die **Tagesrunde** (12 gemischte Aufgaben), **Blitz** (60 Sekunden), **Wackler** (was zuletzt danebenging) und ein Nachschlagebereich mit Board und Checkout-Tabelle.
 
 Der Fortschritt liegt nur im Browser auf deinem Gerät. Es gibt kein Konto, keine Cookies und keine Dienste von Dritten.
@@ -39,6 +41,7 @@ npm test    # Node 20 oder neuer
 | `js/darts.js` | Felder, Zahlenring, Checkout-Tabelle und -Prüfung |
 | `js/levels.js` | Stufen, Level und die Generatoren der Aufgaben |
 | `js/session.js` | Ablauf und Wertung einer Runde |
+| `js/highscore.js` | Highscore-Modus: Runden, Punkte und Bestenliste |
 | `js/geometry.js`, `js/board.js` | Maße, Treffererkennung und Zeichnung der Scheibe |
 | `js/screens/` | Die einzelnen Ansichten |
 

@@ -1,6 +1,7 @@
 // Fortschritt und Einstellungen im Browser speichern.
 import { FIELDS, FINISHES } from './darts.js';
 import { LEVELS } from './levels.js';
+import { cleanName, submitScore, findScore, reviveScores } from './highscore.js';
 
 const KEY = 'dartulator.v1';
 
@@ -10,6 +11,8 @@ const fresh = () => ({
   days: { last: null, streak: 0, best: 0 },
   answers: { right: 0, wrong: 0 },
   blitz: 0,
+  scores: [], // Bestenliste, beste zuerst: { name, points, at }
+  player: '', // zuletzt benutzter Name
   prefs: { input: 'pick', ring: true, helper: false, auto: true, buzz: true, sound: false },
 });
 
@@ -24,9 +27,11 @@ export function revive(raw) {
   }
   if (!data || typeof data !== 'object') return base;
   for (const key of Object.keys(base)) {
-    if (typeof data[key] !== typeof base[key] || data[key] === null) continue;
+    if (key === 'scores' || typeof data[key] !== typeof base[key] || data[key] === null) continue;
     base[key] = typeof base[key] === 'object' ? { ...base[key], ...data[key] } : data[key];
   }
+  base.scores = reviveScores(data.scores);
+  base.player = cleanName(base.player);
   return base;
 }
 
@@ -93,6 +98,29 @@ export function recordBlitz(points) {
   return best;
 }
 
+export const scores = () => state.scores;
+export const scoreOf = (name) => findScore(state.scores, name);
+export const player = () => state.player;
+
+export function setPlayer(name) {
+  state.player = cleanName(name);
+  save();
+}
+
+/** Trägt ein Spiel in die Bestenliste ein: { better, old, rank } */
+export function recordScore(name, points) {
+  const { list, ...outcome } = submitScore(state.scores, name, points);
+  state.scores = list;
+  save();
+  return outcome;
+}
+
+export function removeScore(name) {
+  const entry = scoreOf(name);
+  state.scores = state.scores.filter((e) => e !== entry);
+  save();
+}
+
 export const blitzBest = () => state.blitz;
 export const levelResult = (id) => state.levels[id] ?? null;
 export const levelDarts = (id) => state.levels[id]?.darts ?? 0;
@@ -118,9 +146,9 @@ export function weakSkills() {
     .map(([id]) => id);
 }
 
+/** Löscht den Lernstand. Einstellungen und Bestenliste bleiben. */
 export function resetAll() {
-  const keep = state.prefs;
-  state = fresh();
-  state.prefs = keep;
+  const { prefs: p, scores: s, player: n } = state;
+  state = { ...fresh(), prefs: p, scores: s, player: n };
   save();
 }
